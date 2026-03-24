@@ -19,25 +19,12 @@
 // Define the base Character "class" that other character types will inherit from.
 // This struct contains data fields and function pointers (simulating methods).
 
-// TODO: Define the Character struct with the following members:
-// - char name[50]: character's name
-// - int health: current health points
-// - int level: character level
-// - Function pointer: void (*attack)(struct Character* self)
-// - Function pointer: void (*take_damage)(struct Character* self, int damage)
-//
-// Hint: Function pointers are declared as: return_type (*pointer_name)(parameters)
-// Use 'struct Character*' for self parameter since the struct isn't fully defined yet
-
 typedef struct Character {
-    // TODO: Add data members here
-    
-    
-    
-    
-    // TODO: Add function pointer members here
-    
-    
+    char name[50];
+    int health;
+    int level;
+    void (*attack)(struct Character* self);
+    void (*take_damage)(struct Character* self, int damage);
 } Character;
 
 // =============================================================================
@@ -46,37 +33,26 @@ typedef struct Character {
 // Implement the actual functions that Character structs will point to.
 // These simulate "methods" in Python classes.
 
-// TODO: Implement character_attack function
-// This function should:
-// - Accept a Character* pointer (the "self" parameter)
-// - Print: "[name] performs a basic attack!"
-// Hint: void character_attack(Character* self) { ... }
+void character_attack(Character* self) {
+    printf("%s performs a basic attack!\n", self->name);
+}
 
+void character_take_damage(Character* self, int damage) {
+    self->health -= damage;
+    if (self->health < 0) {
+        self->health = 0;
+    }
+    printf("%s takes %d damage! Health: %d\n", self->name, damage, self->health);
+}
 
-
-
-// TODO: Implement character_take_damage function
-// This function should:
-// - Accept a Character* pointer and an int damage
-// - Reduce the character's health by the damage amount
-// - Print: "[name] takes [damage] damage! Health: [remaining health]"
-
-
-
-
-// TODO: Implement character_init function (constructor)
-// This function should:
-// - Accept a Character* pointer, name string, health, and level
-// - Copy the name into the struct using strncpy
-// - Set health and level
-// - Initialize attack function pointer to character_attack
-// - Initialize take_damage function pointer to character_take_damage
-// Hint: strncpy(dest, src, size) and remember to null-terminate
-
-
-
-
-
+void character_init(Character* self, const char* name, int health, int level) {
+    strncpy(self->name, name, sizeof(self->name) - 1);
+    self->name[sizeof(self->name) - 1] = '\0';
+    self->health = health;
+    self->level = level;
+    self->attack = character_attack;
+    self->take_damage = character_take_damage;
+}
 
 // =============================================================================
 // PART 3: DERIVED CHARACTER TYPES
@@ -84,31 +60,14 @@ typedef struct Character {
 // Create specialized Warrior and Mage types that "inherit" from Character
 // using composition (embedding the base struct as the first member).
 
-// TODO: Define the Warrior struct
-// This should contain:
-// - Character base: the base Character struct as the FIRST member
-// - int strength: warrior-specific attribute
-// Hint: Having Character as the first member allows casting between types
-
 typedef struct Warrior {
-    // TODO: Add Character base as first member
-    
-    
-    // TODO: Add Warrior-specific data
-    
+    Character base;
+    int strength;
 } Warrior;
 
-// TODO: Define the Mage struct
-// This should contain:
-// - Character base: the base Character struct as the FIRST member
-// - int mana: mage-specific attribute
-
 typedef struct Mage {
-    // TODO: Add Character base as first member
-    
-    
-    // TODO: Add Mage-specific data
-    
+    Character base;
+    int mana;
 } Mage;
 
 // =============================================================================
@@ -117,56 +76,33 @@ typedef struct Mage {
 // Implement specialized attack methods that override the base Character attack.
 // This demonstrates polymorphism - same function call, different behavior.
 
-// TODO: Implement warrior_attack function
-// This function should:
-// - Accept a Character* pointer (note: NOT Warrior*, we'll cast it)
-// - Cast the Character* to Warrior* to access warrior-specific data
-// - Print: "[name] swings sword with [strength] strength!"
-// Hint: Warrior* w = (Warrior*)self;
+void warrior_attack(Character* self) {
+    Warrior* w = (Warrior*)self;
+    printf("%s swings sword with %d strength!\n", w->base.name, w->strength);
+}
 
+void mage_attack(Character* self) {
+    Mage* m = (Mage*)self;
 
+    if (m->mana >= 10) {
+        m->mana -= 10;
+        printf("%s casts fireball using %d mana!\n", m->base.name, m->mana);
+    } else {
+        printf("%s is out of mana!\n", m->base.name);
+    }
+}
 
+void warrior_init(Warrior* w, const char* name, int health, int level, int strength) {
+    character_init(&w->base, name, health, level);
+    w->strength = strength;
+    w->base.attack = warrior_attack;
+}
 
-
-// TODO: Implement mage_attack function
-// This function should:
-// - Accept a Character* pointer
-// - Cast to Mage* to access mage-specific data
-// - Reduce mana by 10 (cost of spell)
-// - Print: "[name] casts fireball using [mana] mana!"
-// - If mana is below 10, print: "[name] is out of mana!"
-
-
-
-
-
-// TODO: Implement warrior_init function (constructor)
-// This function should:
-// - Accept a Warrior* pointer, name, health, level, and strength
-// - Initialize the base Character part using character_init
-// - Set the strength field
-// - Override the attack function pointer to point to warrior_attack
-// Hint: To initialize base: character_init(&w->base, name, health, level);
-// Then override: w->base.attack = warrior_attack;
-
-
-
-
-
-
-
-// TODO: Implement mage_init function (constructor)
-// This function should:
-// - Accept a Mage* pointer, name, health, level, and mana
-// - Initialize the base Character part using character_init
-// - Set the mana field
-// - Override the attack function pointer to point to mage_attack
-
-
-
-
-
-
+void mage_init(Mage* m, const char* name, int health, int level, int mana) {
+    character_init(&m->base, name, health, level);
+    m->mana = mana;
+    m->base.attack = mage_attack;
+}
 
 // =============================================================================
 // MAIN FUNCTION
@@ -176,30 +112,42 @@ int main() {
     printf("=============================================================\n");
     printf("         OBJECT SIMULATOR: RPG Character System\n");
     printf("=============================================================\n");
-    
-    // TODO: Create and test your character system here
-    // 1. Create a basic Character using character_init
-    // 2. Call its attack and take_damage methods
-    // 3. Create a Warrior using warrior_init
-    // 4. Call the Warrior's attack method (should use warrior_attack)
-    // 5. Create a Mage using mage_init
-    // 6. Call the Mage's attack method multiple times (to show mana usage)
-    // 7. Demonstrate polymorphism by storing different character types
-    //    in an array and calling attack on each
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+    Character hero;
+    character_init(&hero, "Adventurer", 100, 1);
+    hero.attack(&hero);
+    hero.take_damage(&hero, 15);
+
+    printf("\n");
+
+    Warrior warrior;
+    warrior_init(&warrior, "Thorin", 150, 5, 25);
+    warrior.base.attack(&warrior.base);
+    warrior.base.take_damage(&warrior.base, 20);
+
+    printf("\n");
+
+    Mage mage;
+    mage_init(&mage, "Gandalf", 80, 7, 25);
+    mage.base.attack(&mage.base);
+    mage.base.attack(&mage.base);
+    mage.base.attack(&mage.base);
+    mage.base.take_damage(&mage.base, 12);
+
+    printf("\nPolymorphism Demo:\n");
+
+    Character* party[3];
+    party[0] = &hero;
+    party[1] = (Character*)&warrior;
+    party[2] = (Character*)&mage;
+
+    for (int i = 0; i < 3; i++) {
+        party[i]->attack(party[i]);
+    }
+
     printf("\n=============================================================\n");
     printf("Object simulation complete!\n");
     printf("=============================================================\n");
-    
+
     return 0;
 }
